@@ -1,3 +1,11 @@
+quoteInteractionIds <- function(ids) {
+  interactions <- grepl(":", ids, fixed = TRUE)
+  if (any(interactions)) {
+    ids[interactions] <- encodeString(ids[interactions], quote = '"')
+  }
+  ids
+}
+
 #' Extracts the paths from the lavaan model.
 #'
 #' @param fit A model fit object of class lavaan.
@@ -20,6 +28,9 @@ buildPaths <- function(fit, coefs = FALSE, sig = 1.00, stand = FALSE, covs = FAL
   # get rid of . from variable names
   ParTable$lhs <- stringr::str_replace_all(fit@ParTable$lhs, pattern = "\\.", replacement = "")
   ParTable$rhs <- stringr::str_replace_all(fit@ParTable$rhs, pattern = "\\.", replacement = "")
+
+  ParTable$lhs <- quoteInteractionIds(ParTable$lhs)
+  ParTable$rhs <- quoteInteractionIds(ParTable$rhs)
 
   regress <- ParTable$op == "~"
   latent <- ParTable$op == "=~"
@@ -162,7 +173,7 @@ sig_stars <- function(pvals){
 #' @param label_list A named list of variable labels.
 buildLabels <- function(label_list){
   names(label_list) <- stringr::str_replace_all(names(label_list), pattern = "\\.", replacement = "")
-  labs <- paste(names(label_list), " [label = ", "'", label_list, "'", "]", sep = "")
+  labs <- paste(quoteInteractionIds(names(label_list)), " [label = ", "'", label_list, "'", "]", sep = "")
   paste(labs, collapse = "\n")
 }
 
@@ -186,10 +197,10 @@ buildCall <- function(model = model, name = name, labels = labels, graph_options
   string <- paste(string, "\n")
   nodes <- getNodes(model)
   string <- paste(string, "node [shape = box] \n")
-  string <- paste(string, paste(nodes$observeds, collapse = "; "))
+  string <- paste(string, paste(quoteInteractionIds(nodes$observeds), collapse = "; "))
   string <- paste(string, "\n")
   string <- paste(string, "node [shape = oval] \n")
-  string <- paste(string, paste(nodes$latents, collapse = "; "))
+  string <- paste(string, paste(quoteInteractionIds(nodes$latents), collapse = "; "))
   string <- paste(string, "\n")
   if(!is.null(labels)){
     labels_string = buildLabels(labels)
